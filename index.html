@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Comisariato Guayacanes - Sistema de Gestión</title>
+    <style>
+        /* Variables y Reseteo Minimalista */
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #27ae60;
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+            --border-radius: 8px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-color); }
+        
+        /* Utilidades */
+        .hidden { display: none !important; }
+        .btn { padding: 10px 15px; border: none; border-radius: var(--border-radius); cursor: pointer; color: white; font-weight: bold; }
+        .btn-green { background-color: var(--secondary-color); }
+        .btn-blue { background-color: var(--primary-color); }
+        .btn-red { background-color: #e74c3c; }
+
+        /* Pantalla de Login */
+        #login-screen {
+            display: flex; justify-content: center; align-items: center; height: 100vh;
+        }
+        .login-card {
+            background: white; padding: 40px; border-radius: var(--border-radius); box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center;
+        }
+        .login-card h2 { margin-bottom: 20px; color: var(--primary-color); }
+        .login-card input, .login-card select {
+            width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: var(--border-radius);
+        }
+        .login-card button { width: 100%; }
+
+        /* Estructura Principal (App) */
+        #app-screen { display: flex; height: 100vh; }
+        
+        /* Menú Lateral (Sidebar) */
+        aside {
+            width: 250px; background-color: var(--primary-color); color: white; display: flex; flex-direction: column;
+        }
+        aside h3 { padding: 20px; text-align: center; border-bottom: 1px solid #34495e; font-size: 1.2rem; }
+        aside nav { flex-grow: 1; display: flex; flex-direction: column; }
+        aside nav button {
+            background: none; border: none; color: white; padding: 15px 20px; text-align: left; cursor: pointer; border-bottom: 1px solid #34495e; font-size: 1rem;
+        }
+        aside nav button:hover { background-color: #34495e; }
+        .logout-btn { background-color: #c0392b !important; }
+
+        /* Área de Contenido */
+        main { flex-grow: 1; padding: 30px; overflow-y: auto; }
+        .header-section { margin-bottom: 20px; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
+        
+        /* Tablas */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: white; border-radius: var(--border-radius); overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: var(--primary-color); color: white; }
+
+        /* Módulo POS (Ventas) */
+        .pos-container { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+        .pos-panel { background: white; padding: 20px; border-radius: var(--border-radius); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .pos-panel input { width: 100%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; }
+        .total-box { margin-top: 20px; padding-top: 20px; border-top: 2px dashed #ccc; text-align: right; }
+        .total-box h3 { font-size: 1.5rem; color: var(--secondary-color); margin-bottom: 15px; }
+
+        /* Responsividad */
+        @media (max-width: 768px) {
+            #app-screen { flex-direction: column; }
+            aside { width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; }
+            aside h3 { width: 100%; }
+            aside nav { flex-direction: row; overflow-x: auto; }
+            .pos-container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h2>Mini Comisariato Guayacanes</h2>
+            <p style="margin-bottom: 20px; color: #666;">Sistema de Gestión Comercial</p>
+            <input type="text" id="username" placeholder="Usuario" value="admin">
+            <input type="password" id="password" placeholder="Contraseña" value="1234">
+            <select id="role-select">
+                <option value="cajero">Rol: Cajero (Ventas)</option>
+                <option value="admin" selected>Rol: Administrador (Inventario)</option>
+            </select>
+            <button class="btn btn-green" onclick="login()">Iniciar Sesión</button>
+        </div>
+    </div>
+
+    <div id="app-screen" class="hidden">
+        <aside>
+            <h3 id="user-display">Usuario</h3>
+            <nav>
+                <button id="nav-ventas" class="hidden" onclick="showView('ventas-view')">Registrar Venta</button>
+                <button id="nav-inventario" class="hidden" onclick="showView('inventario-view')">Gestionar Inventario</button>
+                <button style="margin-top: auto;" class="logout-btn" onclick="logout()">Cerrar Sesión</button>
+            </nav>
+        </aside>
+
+        <main>
+            <section id="ventas-view" class="hidden">
+                <div class="header-section">
+                    <h2>Registrar Venta (Punto de Venta)</h2>
+                </div>
+                <div class="pos-container">
+                    <div class="pos-panel">
+                        <input type="text" placeholder="Buscar producto por nombre o código de barras...">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Cant.</th>
+                                    <th>Precio Unit.</th>
+                                    <th>Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Leche Vita 1L</td><td>2</td><td>$1.20</td><td>$2.40</td></tr>
+                                <tr><td>Pan de molde</td><td>1</td><td>$2.50</td><td>$2.50</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pos-panel">
+                        <h3>Resumen de Venta</h3>
+                        <br>
+                        <p>Cliente: <input type="text" placeholder="Consumidor Final"></p>
+                        <div class="total-box">
+                            <p>Subtotal: $4.90</p>
+                            <p>IVA (15%): $0.74</p>
+                            <h3>Total: $5.64</h3>
+                            <button class="btn btn-blue" style="width: 100%;" onclick="alert('Factura electrónica emitida al SRI con éxito.')">Emitir Factura Electrónica</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="inventario-view" class="hidden">
+                <div class="header-section" style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2>Gestión de Inventario</h2>
+                    <button class="btn btn-green">+ Nuevo Producto</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Descripción</th>
+                            <th>Stock Actual</th>
+                            <th>Stock Mínimo</th>
+                            <th>Precio Venta</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>001</td><td>Arroz Super Extra 2kg</td><td>45 u.</td><td>15 u.</td><td>$3.50</td>
+                            <td><button class="btn btn-blue" style="padding: 5px 10px;">Editar</button></td>
+                        </tr>
+                        <tr>
+                            <td>002</td><td>Aceite Girasol 1L</td><td style="color: red; font-weight: bold;">5 u. (Alerta)</td><td>10 u.</td><td>$2.80</td>
+                            <td><button class="btn btn-red" style="padding: 5px 10px;" onclick="alert('Orden de compra generada al proveedor')">Comprar</button></td>
+                        </tr>
+                        <tr>
+                            <td>003</td><td>Atún Real 140g</td><td>120 u.</td><td>30 u.</td><td>$1.60</td>
+                            <td><button class="btn btn-blue" style="padding: 5px 10px;">Editar</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        function login() {
+            const role = document.getElementById('role-select').value;
+            
+            // Ocultar login, mostrar app
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            
+            // Configurar vista según el rol
+            const navVentas = document.getElementById('nav-ventas');
+            const navInventario = document.getElementById('nav-inventario');
+            const userDisplay = document.getElementById('user-display');
+
+            navVentas.classList.add('hidden');
+            navInventario.classList.add('hidden');
+
+            if(role === 'cajero') {
+                userDisplay.innerText = "Panel de Cajero";
+                navVentas.classList.remove('hidden');
+                showView('ventas-view');
+            } else if (role === 'admin') {
+                userDisplay.innerText = "Panel Administrador";
+                navVentas.classList.remove('hidden'); // Admin puede vender
+                navInventario.classList.remove('hidden');
+                showView('inventario-view');
+            }
+        }
+
+        function logout() {
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+
+        function showView(viewId) {
+            // Ocultar todas las vistas
+            document.getElementById('ventas-view').classList.add('hidden');
+            document.getElementById('inventario-view').classList.add('hidden');
+            // Mostrar la seleccionada
+            document.getElementById(viewId).classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
